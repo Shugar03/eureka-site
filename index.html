@@ -206,6 +206,15 @@ section { padding: clamp(80px, 11vw, 150px) var(--gutter) 0; }
 .graph g.node.hot text { fill: var(--on-violet); }
 .graph g.node { transition: transform 0.4s var(--ease-out); transform-box: fill-box; transform-origin: center; cursor: default; }
 .graph g.node:hover { transform: scale(1.06); }
+.graph .halo { fill: none; opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .graph:not(.popped) g.node { opacity: 0; }
+  .graph.popped g.node { animation: node-pop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) backwards; }
+  .graph .halo { fill: none; stroke: var(--pink); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .graph.popped .halo { animation: halo-ping 0.7s ease-out var(--d) backwards; }
+  @keyframes node-pop { from { opacity: 0; transform: rotate(-9deg) scale(0.3); } }
+  @keyframes halo-ping { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+}
 
 /* ---------- tear-off flyer ---------- */
 .flyer-wrap { max-width: 1240px; margin: clamp(48px, 6vw, 72px) auto 0; position: relative; }
@@ -748,31 +757,28 @@ play.addEventListener("click", () => { play.hidden = true; promo.controls = true
         .from(p.querySelectorAll(":scope > *:not(.tape)"), { y: 18, opacity: 0, duration: 0.6, stagger: 0.07 }, "-=0.55");
     });
 
-    // memory: the graph draws itself from the base up, then the lit node pops
+    // memory: the graph's lines draw from the base up, and each bubble pops from its own centre (css, so no svg transform is left behind)
     const graph = document.querySelector(".graph");
     if (graph) {
       const lines = graph.querySelectorAll(".e, .x");
       lines.forEach((l) => { const n = l.getTotalLength(); gsap.set(l, { strokeDasharray: l.classList.contains("x") ? "8 7" : n, strokeDashoffset: n }); });
       const nodes = [...graph.querySelectorAll(".node")].sort((a, b) => b.getBBox().y - a.getBBox().y);
-      // each node gets a pink print ring behind it that pings out as it pops
-      const halos = nodes.map((n) => {
-        const h = n.querySelector("rect").cloneNode();
-        h.removeAttribute("style");
-        Object.assign(h.style, { fill: "none", stroke: "var(--pink)", strokeWidth: "3", opacity: "0" });
-        n.parentNode.insertBefore(h, n);
-        return h;
-      });
-      // every pop starts from its own bubble's centre, not from the svg's origin
-      const center = (el) => { const b = el.getBBox(); return `${b.x + b.width / 2} ${b.y + b.height / 2}`; };
-      nodes.forEach((n) => gsap.set(n, { svgOrigin: center(n.querySelector("rect")) }));
-      halos.forEach((h) => gsap.set(h, { svgOrigin: center(h) }));
+      nodes.forEach((n, i) => n.style.setProperty("--d", `${0.2 + i * 0.1}s`));
+      // the print rings only exist while they ping: added on pop, removed after
+      const pop = () => {
+        graph.classList.add("popped");
+        const rings = nodes.map((n) => {
+          const ring = n.querySelector("rect").cloneNode();
+          ring.removeAttribute("style"); ring.setAttribute("class", "halo"); ring.style.setProperty("--d", n.style.getPropertyValue("--d"));
+          n.parentNode.insertBefore(ring, n);
+          return ring;
+        });
+        setTimeout(() => rings.forEach((r) => r.remove()), 1600);
+      };
       const tl = gsap.timeline({ scrollTrigger: once(graph, "top 75%") });
       tl.from(".memory h2, .memory p", { y: 30, opacity: 0, duration: 0.8, stagger: 0.1, ease })
-        .from(nodes, { scale: 0.3, rotation: -9, opacity: 0, duration: 0.9, stagger: 0.1, ease: "elastic.out(1, 0.45)", clearProps: "transform,transition,opacity" }, 0.2)
-        .fromTo(halos, { scale: 1, opacity: 0.9 }, { scale: 1.9, opacity: 0, duration: 0.7, stagger: 0.1, ease: "power2.out" }, 0.2)
-        .call(() => halos.forEach((h) => h.remove()))
-        .to(lines, { strokeDashoffset: 0, duration: 0.7, stagger: 0.08, ease: "power2.inOut" }, 0.45)
-        .fromTo(graph.querySelector(".node.hot"), { scale: 1 }, { scale: 1.12, duration: 0.35, yoyo: true, repeat: 1, ease: "power2.inOut", clearProps: "transform,transition" });
+        .call(pop, null, 0.2)
+        .to(lines, { strokeDashoffset: 0, duration: 0.7, stagger: 0.08, ease: "power2.inOut" }, 0.45);
     }
 
     // the flyer: pinned up, then the strips drop in like they were just cut
