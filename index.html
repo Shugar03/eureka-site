@@ -282,6 +282,9 @@ section { padding: clamp(80px, 11vw, 150px) var(--gutter) 0; }
 .final .elephant use.pk { fill: #3a2478; }
 .final .elephant use.dp { fill: var(--pink); transform: translate(-6px, 7px); }
 .final .cta-row, .final p { position: relative; z-index: 2; }
+.chalkflow { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; }
+.chalkflow > div { width: 100%; height: 100%; }
+.chalkflow::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(77, 52, 151, 0.84), rgba(77, 52, 151, 0.42) 52%, rgba(34, 25, 67, 0.14)); }
 footer { padding: 28px var(--gutter) 36px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 1rem; color: var(--ink-soft); }
 
 /* ---------- the one authored moment: the pink pass comes into register ---------- */
@@ -531,6 +534,7 @@ footer { padding: 28px var(--gutter) 36px; display: flex; justify-content: space
 
 <!-- final poster -->
 <section class="final ink" aria-labelledby="final-h">
+  <div id="chalkflow-geometry" class="chalkflow" aria-hidden="true"></div>
   <svg class="elephant" viewBox="0 0 785 561" aria-hidden="true"><use class="dp" href="#mark" width="785" height="561"/><use class="pk" href="#mark" width="785" height="561"/></svg>
   <h2 class="h2" id="final-h"><span>Tu próximo parcial, entendido.</span><span class="mis" aria-hidden="true">Tu próximo parcial, entendido.</span></h2>
   <div class="cta-row">
@@ -546,6 +550,7 @@ footer { padding: 28px var(--gutter) 36px; display: flex; justify-content: space
   <a href="https://github.com/Shugar03/eureka">github.com/Shugar03/eureka</a>
 </footer>
 
+<script src="vendor/chalkflow-geometry.js"></script>
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script>
